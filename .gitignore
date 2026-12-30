@@ -5,3 +5,6 @@ __pycache__/
 *.parquet
 cache/
 reproduced/
+unet-run/
+unet-run.zip
+*.pt
