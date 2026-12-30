@@ -1,4 +1,5 @@
 """Train a terrain classifier and export the evaluation and web examples."""
+
 import argparse
 import csv
 import json
@@ -15,6 +16,7 @@ PALETTE = ["#de9056", "#60b4ed", "#ffe174", "#cb99ff"]
 
 
 def write_csv(path, rows):
+    """Write records in insertion order with platform-independent line endings."""
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0], lineterminator="\n")
         writer.writeheader()
@@ -22,6 +24,11 @@ def write_csv(path, rows):
 
 
 def training(table, held_out):
+    """Draw at most 256 distinct labeled pixels per eligible frame.
+
+    The location filter runs before annotation checks so exclusion counts
+    are mutually exclusive. Return features, labels, a manifest, and counts.
+    """
     rng = np.random.default_rng(SEED)
     counts = Counter()
     xs, ys, manifest = [], [], []
@@ -47,6 +54,11 @@ def training(table, held_out):
 
 
 def example(folder, row, truth, pred, score):
+    """Export a camera preview, a comparison strip, and a packed browser grid.
+
+    Each cell stores three bytes in row-major order: reference class,
+    predicted class, and rounded score in percent. Ignored cells use 255, 255, 0.
+    """
     name = frame_id(row)
     image = decode(row["image"], 512)
     Image.fromarray(image).save(folder / (name + ".jpg"), quality=93)
@@ -61,10 +73,13 @@ def example(folder, row, truth, pred, score):
         valid = mask < 4
         painted[valid] = np.rint(0.35 * gray[valid] + 0.65 * colors[mask[valid]])
         panels.append(painted)
-    Image.fromarray(np.concatenate(panels, axis=1)).save(folder / (name + "-compare.jpg"), quality=90)
+    Image.fromarray(np.concatenate(panels, axis=1)).save(
+        folder / (name + "-compare.jpg"), quality=90
+    )
 
 
 def run(cache, out):
+    """Fit Extra Trees once, then pool the test counts and export selected scenes."""
     out.mkdir(exist_ok=True, parents=True)
     folder = out / "scenes"
     folder.mkdir(exist_ok=True)
@@ -98,8 +113,14 @@ def run(cache, out):
         rows.append(record)
         if valid.mean() >= 0.35 and group(name) not in selected:
             present = tuple(np.flatnonzero(cm.sum(axis=1) >= 0.035 * truth.size).tolist())
-            if len(present) >= 2 and present not in [s["classes"] for s in scenes] and len(scenes) < 6:
-                scenes.append(dict(frame=name, classes=present, pixels=int(cm.sum()), correct=int(cm.trace())))
+            if (
+                len(present) >= 2
+                and present not in [s["classes"] for s in scenes]
+                and len(scenes) < 6
+            ):
+                scenes.append(
+                    dict(frame=name, classes=present, pixels=int(cm.sum()), correct=int(cm.trace()))
+                )
                 selected.add(group(name))
                 example(folder, row, truth, pred, score)
         if len(rows) % 80 == 0:
@@ -107,11 +128,22 @@ def run(cache, out):
     majority = int(np.bincount(y).argmax())
     naive = np.zeros_like(total)
     naive[:, majority] = total.sum(axis=1)
-    report = dict(classes=CLASSES, colors=PALETTE, grid=SIZE, train_frames=len(manifest),
-                  train_groups=len(train_groups), excluded=excluded, sample_counts=np.bincount(y).tolist(),
-                  test_frames=len(rows), nonempty_frames=sum(r["pixels"] > 0 for r in rows),
-                  test_groups=len(test_groups), model=metrics(total), baseline=metrics(naive),
-                  majority=majority, scenes=scenes)
+    report = dict(
+        classes=CLASSES,
+        colors=PALETTE,
+        grid=SIZE,
+        train_frames=len(manifest),
+        train_groups=len(train_groups),
+        excluded=excluded,
+        sample_counts=np.bincount(y).tolist(),
+        test_frames=len(rows),
+        nonempty_frames=sum(r["pixels"] > 0 for r in rows),
+        test_groups=len(test_groups),
+        model=metrics(total),
+        baseline=metrics(naive),
+        majority=majority,
+        scenes=scenes,
+    )
     write_csv(out / "evaluation.csv", rows)
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("Accuracy and mIoU:", report["model"]["accuracy"], report["model"]["miou"])

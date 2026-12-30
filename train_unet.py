@@ -1,4 +1,5 @@
 """Train on the full MSL development set and compare with the frozen baseline."""
+
 import argparse
 import csv
 import hashlib
@@ -20,6 +21,7 @@ from unet import UNet, objective
 
 
 def development(cache, manifest, device):
+    """Load cached pairs in manifest order and separate training from validation."""
     store = torch.empty((len(manifest), 2, SIZE, SIZE), dtype=torch.uint8, device=device)
     offset = 0
     for name in SHARDS:
@@ -39,6 +41,7 @@ def development(cache, manifest, device):
 
 
 def transform(batch):
+    """Augment training pairs while keeping brightness jitter off label masks."""
     # Apply the same horizontal flip to the image and the target.
     flip = torch.rand(len(batch), 1, 1, 1, device=batch.device) < 0.5
     data = torch.where(flip, batch.flip(-1), batch)
@@ -48,6 +51,7 @@ def transform(batch):
 
 @torch.no_grad()
 def validation(model, data, batch_size):
+    """Aggregate confusion counts without updating batch normalization statistics."""
     model.eval()
     total = np.zeros((4, 4), np.int64)
     for batch in data.split(batch_size):
@@ -58,18 +62,27 @@ def validation(model, data, batch_size):
 
 
 def fit(model, train, val, cache, epochs, batch_size):
+    """Optimize the network and restore the best validation checkpoint.
+
+    Class weights use training pixels only. The cap limits the influence of
+    a few rare labels. Ties in validation mean IoU favor the earlier epoch.
+    """
     counts = np.zeros(4, np.int64)
     for batch in train.split(256):
         counts += np.bincount(batch[:, 1].cpu().numpy().ravel(), minlength=256)[:4]
     if min(counts) <= 0:
         raise ValueError("Expected all four classes in the training split")
-    w = torch.tensor(np.minimum(np.sqrt(counts.max() / counts), 4),
-                     dtype=torch.float32, device=train.device)
-    opt = torch.optim.AdamW([
-        dict(params=model.encoder.parameters(), lr=1e-4),
-        dict(params=model.decoder.parameters(), lr=1e-3),
-        dict(params=model.out.parameters(), lr=1e-3),
-    ], weight_decay=1e-4)
+    w = torch.tensor(
+        np.minimum(np.sqrt(counts.max() / counts), 4), dtype=torch.float32, device=train.device
+    )
+    opt = torch.optim.AdamW(
+        [
+            dict(params=model.encoder.parameters(), lr=1e-4),
+            dict(params=model.decoder.parameters(), lr=1e-3),
+            dict(params=model.out.parameters(), lr=1e-3),
+        ],
+        weight_decay=1e-4,
+    )
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(opt, epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=train.is_cuda)
     history, best = [], -1
@@ -95,8 +108,13 @@ def fit(model, train, val, cache, epochs, batch_size):
         avg = float(running) / len(train)
         if not np.isfinite(avg):
             raise ValueError("Non-finite training loss")
-        entry = dict(epoch=epoch, loss=avg, seconds=round(time.perf_counter() - started, 2),
-                     validation_miou=value["miou"], validation_rock_iou=value["iou"][3])
+        entry = dict(
+            epoch=epoch,
+            loss=avg,
+            seconds=round(time.perf_counter() - started, 2),
+            validation_miou=value["miou"],
+            validation_rock_iou=value["iou"][3],
+        )
         print(entry, flush=True)
         history.append(entry)
         if value["miou"] > best:
@@ -104,8 +122,9 @@ def fit(model, train, val, cache, epochs, batch_size):
             torch.save(dict(epoch=epoch, weights=model.state_dict()), cache / "best.pt")
     chosen = torch.load(cache / "best.pt", map_location="cpu", weights_only=True)
     model.load_state_dict(chosen["weights"])
-    return dict(history=history, best_epoch=chosen["epoch"], counts=counts.tolist(),
-                weights=w.tolist())
+    return dict(
+        history=history, best_epoch=chosen["epoch"], counts=counts.tolist(), weights=w.tolist()
+    )
 
 
 @torch.no_grad()
@@ -146,11 +165,18 @@ def evaluate(model, table, device, out):
     if expected or len(examples) != len(wanted):
         raise ValueError("Incomplete evaluation")
     write_csv(out / "evaluation.csv", rows)
-    return dict(model=metrics(total), scenes=examples, test_frames=len(rows), grid=SIZE,
-                classes=baseline["classes"], colors=baseline["colors"])
+    return dict(
+        model=metrics(total),
+        scenes=examples,
+        test_frames=len(rows),
+        grid=SIZE,
+        classes=baseline["classes"],
+        colors=baseline["colors"],
+    )
 
 
 def run(cache, out, epochs, batch_size):
+    """Train on a CUDA device and export a paired evaluation into a new folder."""
     if not torch.cuda.is_available():
         raise RuntimeError("Select a free CUDA GPU before starting this experiment.")
     if out.exists():
@@ -168,10 +194,19 @@ def run(cache, out, epochs, batch_size):
     out.mkdir(parents=True)
     write_csv(out / "development.csv", data["manifest"])
     results = evaluate(model, get_split(cache, "test"), device, out)
-    report = dict(**results, **log, development=data["summary"], batch_size=batch_size,
-                  seed=SEED, revision=REVISION, gpu=gpu, python=platform.python_version(),
-                  torch=str(torch.__version__), torchvision=str(torchvision.__version__),
-                  checkpoint_sha256=hashlib.sha256((cache / "best.pt").read_bytes()).hexdigest())
+    report = dict(
+        **results,
+        **log,
+        development=data["summary"],
+        batch_size=batch_size,
+        seed=SEED,
+        revision=REVISION,
+        gpu=gpu,
+        python=platform.python_version(),
+        torch=str(torch.__version__),
+        torchvision=str(torchvision.__version__),
+        checkpoint_sha256=hashlib.sha256((cache / "best.pt").read_bytes()).hexdigest(),
+    )
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     shutil.make_archive(str(out), "zip", out)
     print(json.dumps(report["model"], indent=2))

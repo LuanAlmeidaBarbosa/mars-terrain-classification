@@ -2,7 +2,7 @@
 
 How well can we distinguish soil, bedrock, sand, and large rocks in grayscale images from the Curiosity rover?
 
-I trained an Extra Trees classifier on 996 AI4Mars images using brightness, texture, and vertical position in the frame. Against expert annotations, the model achieved similar intersection over union (IoU) scores for soil, sand, and bedrock. **Large rocks were the hardest class to identify.** The model misclassified about two-thirds of the pixels labeled as large rocks as bedrock.
+I trained an Extra Trees classifier on 996 AI4Mars images using brightness, texture, and vertical position in the frame. Against expert annotations, the model achieved similar intersection over union (IoU) scores for soil, sand, and bedrock. **Large rocks were the hardest class to identify.** The model mistook about two-thirds of the large-rock pixels for bedrock.
 
 [Interactive demo](https://luanalmeidabarbosa.com/mars-terrain/) · [Demo in Portuguese](https://luanalmeidabarbosa.com/pt/terreno-marciano/) · [Methods](METHODS.md) · [Results](results/report.json)
 
@@ -10,7 +10,7 @@ I trained an Extra Trees classifier on 996 AI4Mars images using brightness, text
 
 [Open the notebook](AI4Mars-UNet.ipynb) · [View in Colab](https://colab.research.google.com/github/LuanAlmeidaBarbosa/mars-terrain-classification/blob/main/AI4Mars-UNet.ipynb)
 
-The [U-Net experiment](UNET.md) pairs a ResNet-34 encoder with a segmentation decoder. The protocol uses all 13 Curiosity training shards in the pinned mirror and preserves the original test images and masks. The metrics below are from Extra Trees.
+The [U-Net experiment](UNET.md) pairs a pretrained ResNet-34 encoder with a U-Net decoder. The protocol draws training and validation images from all 13 Curiosity training files in the pinned AI4Mars mirror. Both models use the same test images and masks. U-Net results are pending. The predictions and metrics below are from Extra Trees.
 
 ## Reading an Extra Trees prediction
 
@@ -62,6 +62,8 @@ diff -qr results reproduced
 Once the dependencies are installed, the tests run offline against the results in this repository. Two runs in the same environment produced identical files. Numerical libraries and JPEG encoders can vary across platforms. If the files differ, compare the confusion matrices first.
 
 ## Audit trail
+
+[Development guide and quality checks](CONTRIBUTING.md)
 
 - [Data loader](dataset.py) verifies the pinned mirror files, pairs frames with labels, and applies masks.
 - [Model](model.py) computes features, fits the classifier, and calculates metrics.

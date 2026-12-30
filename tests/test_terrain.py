@@ -1,8 +1,9 @@
 """Verify the published experiment without downloading the training data."""
+
 import csv
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -41,6 +42,16 @@ class TerrainTests(unittest.TestCase):
         self.assertEqual(cm[1, 0], 0)
         self.assertEqual(metrics(cm)["miou"], 0.5)
         self.assertAlmostEqual(metrics(cm)["accuracy"], 2 / 3)
+
+    def test_invalid_evaluation_inputs(self):
+        with self.assertRaises(ValueError):
+            confusion(np.array([0, 1]), np.array([0]))
+        with self.assertRaises(ValueError):
+            confusion(np.array([0, 1]), np.array([4, 1]))
+        with self.assertRaises(ValueError):
+            metrics(np.zeros((4, 4), dtype=int))
+        with self.assertRaises(ValueError):
+            group("not-a-camera-product")
 
     def test_split(self):
         for name, records in [("train", TRAIN), ("test", TEST)]:

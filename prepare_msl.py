@@ -1,4 +1,5 @@
 """Prepare the entire AI4Mars MSL mirror for a grouped train/validation split."""
+
 import argparse
 import csv
 import hashlib
@@ -19,13 +20,26 @@ assert len(SHARDS) == 13 and SHARDS[FILES["train"][0]] == FILES["train"][1]
 
 
 def fetch(cache, name):
+    """Download one training shard and verify the pinned digest before use."""
     path = cache / name
     if name == FILES["train"][0] and (cache / "train.parquet").exists():
         path = cache / "train.parquet"
     source = path if path.exists() else path.with_suffix(".part")
     if source != path:
-        subprocess.run(["curl", "-fsSL", "--retry", "4", "--connect-timeout", "30",
-                        BASE + name, "-o", str(source)], check=True)
+        subprocess.run(
+            [
+                "curl",
+                "-fsSL",
+                "--retry",
+                "4",
+                "--connect-timeout",
+                "30",
+                BASE + name,
+                "-o",
+                str(source),
+            ],
+            check=True,
+        )
     digest = hashlib.sha256()
     with source.open("rb") as file:
         for chunk in iter(lambda: file.read(1024**2), b""):
@@ -38,6 +52,7 @@ def fetch(cache, name):
 
 
 def split_for(token, held_out):
+    """Keep every view of a location together across runs and file orderings."""
     if token in held_out:
         return "test_location"
     bucket = int(hashlib.sha256(token.encode()).hexdigest()[:8], 16) % 10
@@ -45,6 +60,11 @@ def split_for(token, held_out):
 
 
 def prepare_one(cache, name, held_out):
+    """Cache paired images and masks as an N × 2 × H × W uint8 array.
+
+    The sidecar preserves source IDs, exclusions, and the test-location set.
+    A cache hit requires the same input digest, grid size, and test groups.
+    """
     stem = cache / (Path(name).stem + "-grid" + str(SIZE))
     meta = stem.with_suffix(".json")
     grid = stem.with_suffix(".npy")
@@ -79,6 +99,7 @@ def prepare_one(cache, name, held_out):
 
 
 def prepare(cache, workers=2):
+    """Build a development manifest after verifying the frozen test frame IDs."""
     cache.mkdir(exist_ok=True, parents=True)
     test = get_split(cache, "test")
     test_ids = [frame_id(r) for r in test.read(columns=["image.path"]).to_pylist()]
@@ -103,8 +124,12 @@ def prepare(cache, workers=2):
             if side == "test_location":
                 raise ValueError("Test location in development data")
             manifest.append(dict(frame=frame, group=token, split=side, shard=shard, index=i))
-    summary = dict(rows=len(manifest) + sum(excluded.values()), excluded=dict(excluded),
-                   frames=dict(Counter(r["split"] for r in manifest)), test_frames=len(test_ids))
+    summary = dict(
+        rows=len(manifest) + sum(excluded.values()),
+        excluded=dict(excluded),
+        frames=dict(Counter(r["split"] for r in manifest)),
+        test_frames=len(test_ids),
+    )
     (cache / "development.json").write_text(json.dumps(dict(summary=summary, manifest=manifest)))
     print(summary, flush=True)
     return summary
