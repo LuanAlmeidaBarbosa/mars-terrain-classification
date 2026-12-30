@@ -8,6 +8,8 @@ I trained an Extra Trees classifier on 996 AI4Mars images using brightness, text
 
 ## U-Net comparison
 
+[Open the notebook](AI4Mars-UNet.ipynb) · [View in Colab](https://colab.research.google.com/github/LuanAlmeidaBarbosa/mars-terrain-classification/blob/main/AI4Mars-UNet.ipynb)
+
 The [U-Net experiment](UNET.md) pairs a ResNet-34 encoder with a segmentation decoder. The protocol uses all 13 Curiosity training shards in the pinned mirror and preserves the original test images and masks. The metrics below are from Extra Trees.
 
 ## Reading an Extra Trees prediction
