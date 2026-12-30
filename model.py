@@ -1,0 +1,53 @@
+"""A compact texture baseline. Features require only the grayscale camera frame."""
+import numpy as np
+from scipy.ndimage import sobel, uniform_filter
+from sklearn.ensemble import ExtraTreesClassifier
+
+SEED = 42
+
+
+def features(image):
+    x = image.astype(np.float64)
+    g = np.hypot(sobel(x, axis=0), sobel(x, axis=1))
+    z = (x - x.mean()) / max(x.std(), 1.0)
+    height = np.broadcast_to(np.linspace(0, 1, len(x))[:, None], x.shape)
+    columns = [x, z, g, height]
+    for width in (5, 15, 39):
+        mean = uniform_filter(x, width)
+        std = np.sqrt(np.maximum(uniform_filter(x*x, width) - mean**2, 0))
+        columns.extend([mean, std, uniform_filter(g, width), (x - mean) / (std + 1)])
+    return np.stack(columns, axis=-1).astype(np.float32)
+
+
+def fit(x, y):
+    count = np.bincount(y, minlength=4)
+    if not count.all():
+        raise ValueError("Every class needs training examples")
+    weights = np.sqrt(count.max() / count)
+    clf = ExtraTreesClassifier(n_estimators=40, max_depth=16, min_samples_leaf=12,
+                               max_features="sqrt", n_jobs=3, random_state=SEED)
+    clf.fit(x, y, sample_weight=weights[y])
+    clf.n_jobs = 1  # fixed summation order for the exported scores
+    return clf
+
+
+def confusion(target, predicted):
+    keep = target < 4
+    pairs = 4 * target[keep].astype(int) + predicted[keep]
+    return np.bincount(pairs, minlength=16).reshape(4, 4)
+
+
+def metrics(matrix):
+    tp = matrix.diagonal()
+    actual, predicted = matrix.sum(axis=1), matrix.sum(axis=0)
+    union = actual + predicted - tp
+    iou = tp / np.maximum(union, 1)
+    return {
+        "pixels": int(matrix.sum()),
+        "accuracy": float(tp.sum() / matrix.sum()),
+        "miou": float(iou[union > 0].mean()),
+        "iou": iou.tolist(),
+        "recall": (tp / np.maximum(actual, 1)).tolist(),
+        "precision": (tp / np.maximum(predicted, 1)).tolist(),
+        "confusion": matrix.tolist(),
+    }
