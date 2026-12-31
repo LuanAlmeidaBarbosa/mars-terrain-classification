@@ -2,11 +2,36 @@
 
 import unittest
 from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from prepare_msl import SHARDS, split_for
+import numpy as np
+
+from prepare_msl import SHARDS, prepare_one, split_for
 
 
 class SplitTests(unittest.TestCase):
+    def test_unlocated_entry_never_reaches_training(self):
+        valid = "NLB_457065086EDR_F0371542NCAM00354M1"
+        rows = [
+            {"image": {"path": name + ".JPG"}, "has_labels": True, "has_masks": True}
+            for name in ("current", valid)
+        ]
+        grid = np.zeros((2, 2), dtype=np.uint8)
+        with (
+            TemporaryDirectory() as directory,
+            patch("prepare_msl.fetch"),
+            patch("prepare_msl.pq.ParquetFile") as table,
+            patch("prepare_msl.frames", return_value=rows),
+            patch("prepare_msl.labels", return_value=grid),
+            patch("prepare_msl.decode", return_value=grid),
+        ):
+            table.return_value.metadata.num_rows = len(rows)
+            result = prepare_one(Path(directory), list(SHARDS)[6], set())
+            self.assertEqual(result["frames"], [valid])
+            self.assertEqual(result["excluded"], {"missing_location": 1})
+
     def test_all_shards_and_holdout(self):
         self.assertEqual(list(SHARDS), [f"train-{i:05d}-of-00013.parquet" for i in range(13)])
         tokens = [f"F{i:07d}" for i in range(100)]

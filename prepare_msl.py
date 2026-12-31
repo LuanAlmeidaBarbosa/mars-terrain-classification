@@ -79,7 +79,11 @@ def prepare_one(cache, name, held_out):
     pixels = []
     for row in frames(table):
         frame = frame_id(row)
-        if group(frame) in held_out:
+        # The mirror includes a "current" entry without an EDR location.
+        # It cannot be assigned safely to either development split.
+        if frame == "current":
+            counts["missing_location"] += 1
+        elif group(frame) in held_out:
             counts["test_location"] += 1
         elif not row["has_labels"] or not row["has_masks"]:
             counts["missing_annotations"] += 1
