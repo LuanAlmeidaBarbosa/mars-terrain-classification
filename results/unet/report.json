@@ -1,0 +1,191 @@
+{
+  "model": {
+    "pixels": 5742225,
+    "accuracy": 0.9560231443386492,
+    "miou": 0.711303765165983,
+    "iou": [
+      0.9511684217278056,
+      0.8783446519724584,
+      0.908552952659834,
+      0.10714903430383396
+    ],
+    "recall": [
+      0.9676662595380864,
+      0.9490365532639728,
+      0.9402726103881924,
+      0.814595660749507
+    ],
+    "precision": [
+      0.9823912513595943,
+      0.9218246095464125,
+      0.9641993193734824,
+      0.10982744356459047
+    ],
+    "confusion": [
+      [
+        2728575,
+        52923,
+        37799,
+        451
+      ],
+      [
+        42398,
+        1491503,
+        9084,
+        28612
+      ],
+      [
+        6211,
+        73137,
+        1265905,
+        1064
+      ],
+      [
+        299,
+        427,
+        120,
+        3717
+      ]
+    ]
+  },
+  "scenes": [
+    {
+      "frame": "NLB_577090033EDR_F0691858NCAM00286M1",
+      "group": "F0691858",
+      "pixels": 15133,
+      "correct": 12681,
+      "classes": [
+        1,
+        2
+      ]
+    },
+    {
+      "frame": "NLB_574078155EDR_F0681626NCAM00256M1",
+      "group": "F0681626",
+      "pixels": 13252,
+      "correct": 10341,
+      "classes": [
+        0,
+        1
+      ]
+    },
+    {
+      "frame": "NLB_457065086EDR_F0371542NCAM00354M1",
+      "group": "F0371542",
+      "pixels": 16534,
+      "correct": 14184,
+      "classes": [
+        0,
+        2
+      ]
+    },
+    {
+      "frame": "NLB_556756308EDR_F0651642NCAM00285M1",
+      "group": "F0651642",
+      "pixels": 19939,
+      "correct": 19213,
+      "classes": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "frame": "NLB_463813170EDR_F0420000NCAM06094M1",
+      "group": "F0420000",
+      "pixels": 17954,
+      "correct": 15770,
+      "classes": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "test_frames": 322,
+  "grid": 192,
+  "classes": [
+    "Soil",
+    "Bedrock",
+    "Sand",
+    "Big rock"
+  ],
+  "colors": [
+    "#de9056",
+    "#60b4ed",
+    "#ffe174",
+    "#cb99ff"
+  ],
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.48951158545931966,
+      "seconds": 46.58,
+      "validation_miou": 0.7233221730881664,
+      "validation_rock_iou": 0.3133078759090795
+    },
+    {
+      "epoch": 2,
+      "loss": 0.2964839792932928,
+      "seconds": 36.59,
+      "validation_miou": 0.7563941077886847,
+      "validation_rock_iou": 0.42763521515988945
+    },
+    {
+      "epoch": 3,
+      "loss": 0.2348697895839998,
+      "seconds": 37.53,
+      "validation_miou": 0.7643286250216765,
+      "validation_rock_iou": 0.42251240074208074
+    },
+    {
+      "epoch": 4,
+      "loss": 0.18037384287028152,
+      "seconds": 38.93,
+      "validation_miou": 0.7854507029609736,
+      "validation_rock_iou": 0.4956076541488599
+    },
+    {
+      "epoch": 5,
+      "loss": 0.14704763225767753,
+      "seconds": 38.52,
+      "validation_miou": 0.8082059348837755,
+      "validation_rock_iou": 0.5367201348009716
+    }
+  ],
+  "best_epoch": 5,
+  "counts": [
+    111384194,
+    142818399,
+    33575340,
+    2686527
+  ],
+  "weights": [
+    1.1323490142822266,
+    1.0,
+    2.0624425411224365,
+    4.0
+  ],
+  "development": {
+    "rows": 18130,
+    "excluded": {
+      "missing_annotations": 1076,
+      "empty": 157,
+      "test_location": 1454,
+      "missing_location": 3
+    },
+    "frames": {
+      "train": 14067,
+      "validation": 1373
+    },
+    "test_frames": 322
+  },
+  "batch_size": 32,
+  "seed": 42,
+  "revision": "93dbb79de6cd234799750b6129fbfb3b197582fa",
+  "gpu": "Tesla T4",
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "checkpoint_sha256": "3becc72be60952d2c6fb849b3a43523395556d2f6c7eeed33c8874c2188235cc"
+}

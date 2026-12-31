@@ -32,6 +32,12 @@ The script selects the checkpoint with the highest mean IoU on the validation se
 
 The [baseline evaluation](results/evaluation.csv) includes 4,563 pixels labeled as large rocks across 19 frames with 13 distinct location codes. A single scene accounts for 2,474 of those pixels. The three more common classes dominate overall accuracy. For large rocks, IoU captures both missed detections and false positives. Recall and precision help distinguish the two types of error.
 
+## Recorded run
+
+Kaggle version 3 ran [revision 8882b1d](https://github.com/LuanAlmeidaBarbosa/mars-terrain-classification/tree/8882b1d36d852af77bca9624359fc11db7f3cf5a) on a Tesla T4. Earlier attempts stopped during preparation when the reader encountered text files in the image column. The completed run excluded three unlabeled records without location codes, 1,454 records at test locations, 1,076 other records missing labels or masks, and 157 with no valid pixels. Of 18,130 records, 14,067 entered training and 1,373 entered validation. Epoch 5 had the highest validation mIoU (80.82%). Its test mIoU was 71.13%.
+
+The [report](results/unet/report.json) records the software versions, training history, class weights, checkpoint digest, and pooled test counts. The SHA-256 digest of the original `unet-run.zip` was `8fa387cb619aa962f4c26a6e322ba82c4e5a077bb1eeb36b29f6c9e82067c2bf`. The [unpacked results](results/unet/) omit raw images and weights. Each scene file contains interleaved reference labels, predicted labels, and rounded scores on the same grid as Extra Trees. Run `python -m unittest discover -s tests -v` to check split assignments, checkpoint selection, per-frame class counts, and the five paired scene masks. These checks do not retrain the network.
+
 ## Run the experiment
 
 Use an environment with a CUDA-enabled GPU, internet access, `curl`, and at least 12 GB of free disk space. Before connecting, verify that the session is free and will not consume paid credits. The script does not provision cloud resources or purchase credits.

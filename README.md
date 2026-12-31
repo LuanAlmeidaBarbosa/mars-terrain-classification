@@ -10,7 +10,21 @@ I trained an Extra Trees classifier on 996 AI4Mars images using brightness, text
 
 [Open the notebook](AI4Mars-UNet.ipynb) · [View in Colab](https://colab.research.google.com/github/LuanAlmeidaBarbosa/mars-terrain-classification/blob/main/AI4Mars-UNet.ipynb)
 
-The [U-Net experiment](UNET.md) pairs a pretrained ResNet-34 encoder with a U-Net decoder. The protocol draws training and validation images from all 13 Curiosity training files in the pinned AI4Mars mirror. Both models use the same test images and masks. U-Net results are pending. The predictions and metrics below are from Extra Trees.
+The [U-Net experiment](UNET.md) pairs a pretrained ResNet-34 encoder with a U-Net decoder. The protocol draws training and validation images from all 13 Curiosity training files in the pinned AI4Mars mirror. Both models use the same test images and masks. I trained U-Net on 14,067 images, selected epoch 5 using 1,373 validation images, and evaluated the selected model on the same 322 test images as Extra Trees.
+
+| Test metric | Extra Trees | U-Net |
+| --- | ---: | ---: |
+| Large-rock IoU (primary) | 7.36% | 10.71% |
+| Large-rock precision | 8.84% | 10.98% |
+| Large-rock recall | 30.51% | 81.46% |
+| Mean IoU | 41.47% | 71.13% |
+| Pixel accuracy | 69.12% | 95.60% |
+
+U-Net missed 846 large-rock pixels, down from 3,171 with Extra Trees. It also produced 30,127 false positives, up from 14,349. In scene 4, U-Net identified all 2,474 large-rock pixels but incorrectly assigned the same label to 604 other pixels. This one scene contains 54.22% of the large-rock pixels in the test set.
+
+This exploratory comparison changes both the training data and the model. It cannot isolate the effect of architecture. The sections below describe the original Extra Trees baseline.
+
+[Run report](results/unet/report.json) · [Training and validation split](results/unet/development.csv) · [Per-frame test counts](results/unet/evaluation.csv) · [Prediction grids](results/unet/scenes/)
 
 ## Reading an Extra Trees prediction
 
