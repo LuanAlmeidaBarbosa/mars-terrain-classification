@@ -15,8 +15,9 @@ class SplitTests(unittest.TestCase):
     def test_unlocated_entry_never_reaches_training(self):
         valid = "NLB_457065086EDR_F0371542NCAM00354M1"
         rows = [
-            {"image": {"path": name + ".JPG"}, "has_labels": True, "has_masks": True}
-            for name in ("current", valid)
+            {"image": {"path": "current.txt"}, "has_labels": False, "has_masks": False},
+            {"image": {"path": "edr_remain.txt"}, "has_labels": False, "has_masks": False},
+            {"image": {"path": valid + ".JPG"}, "has_labels": True, "has_masks": True},
         ]
         grid = np.zeros((2, 2), dtype=np.uint8)
         with (
@@ -30,7 +31,10 @@ class SplitTests(unittest.TestCase):
             table.return_value.metadata.num_rows = len(rows)
             result = prepare_one(Path(directory), list(SHARDS)[6], set())
             self.assertEqual(result["frames"], [valid])
-            self.assertEqual(result["excluded"], {"missing_location": 1})
+            self.assertEqual(result["excluded"], {"missing_location": 2})
+            rows[0]["has_labels"] = True
+            with self.assertRaisesRegex(ValueError, "current"):
+                prepare_one(Path(directory), list(SHARDS)[9], set())
 
     def test_all_shards_and_holdout(self):
         self.assertEqual(list(SHARDS), [f"train-{i:05d}-of-00013.parquet" for i in range(13)])
